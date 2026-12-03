@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Каталог недвижимости в Хургаде по датам публикации. Выберите дату и откройте каталог объявлений.">
+  <title>Каталог недвижимости — Hurghada Property</title>
+  <style>
+    :root{
+      --blue:#0877c9; --dark:#073b66; --light:#eef8ff; --text:#183247;
+      --white:#fff; --shadow:0 10px 30px rgba(7,59,102,.10); --radius:18px;
+      --green:#22a06b; --green-soft:#e3f5ec; --green-border:#9fd9bf;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--text);background:#fff;line-height:1.6}
+    a{color:inherit}
+    .container{width:min(1160px,92%);margin:auto}
+    header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.96);border-bottom:1px solid #e4f1fa;backdrop-filter:blur(8px)}
+    .nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .logo{font-size:23px;font-weight:800;color:var(--dark);text-decoration:none}
+    .logo span{color:var(--blue)}
+    nav{display:flex;gap:22px;align-items:center}
+    nav a{text-decoration:none;font-weight:700;color:var(--dark)}
+    nav a:hover{color:var(--blue)}
+    .lang{display:flex;gap:5px;background:var(--light);padding:5px;border-radius:12px}
+    .lang button{border:0;background:transparent;padding:7px 9px;border-radius:8px;cursor:pointer;font-weight:700;color:var(--dark)}
+    .lang button.active{background:var(--blue);color:#fff}
+
+    .hero{background:linear-gradient(135deg,#eef9ff 0%,#fff 65%);padding:64px 0 36px;text-align:center}
+    .hero .eyebrow{color:var(--blue);font-weight:800;text-transform:uppercase;letter-spacing:1.5px;font-size:13px}
+    .hero h1{font-size:clamp(32px,5vw,48px);line-height:1.1;margin:10px 0 14px;color:var(--dark)}
+    .hero p{font-size:18px;color:#4d6577;max-width:640px;margin:0 auto}
+
+    .calendar-wrap{max-width:540px;margin:0 auto;padding:0 0 70px}
+    .calendar{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;border:1px solid #edf4f9}
+    .cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:10px}
+    .cal-header button{
+      border:1px solid #cfe5f5;background:#fff;border-radius:10px;
+      width:42px;height:42px;font-size:22px;cursor:pointer;color:var(--dark);
+      display:flex;align-items:center;justify-content:center;line-height:1;
+      transition:background .15s, border-color .15s;
+    }
+    .cal-header button:hover:not(:disabled){background:var(--light);border-color:var(--blue)}
+    .cal-header button:disabled{opacity:.35;cursor:not-allowed}
+    .cal-title{font-size:20px;font-weight:800;color:var(--dark);text-align:center;flex:1}
+
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .cal-wd{text-align:center;font-size:12px;font-weight:800;color:#637888;text-transform:uppercase;padding:6px 0}
+    .cal-day{
+      aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      border-radius:10px;border:1px solid transparent;cursor:pointer;
+      font-weight:700;color:var(--dark);background:#fff;position:relative;
+      transition:transform .1s, background .15s, border-color .15s;
+      user-select:none;
+    }
+    .cal-day:hover:not(.disabled):not(.empty){background:var(--light);border-color:var(--blue);transform:translateY(-1px)}
+    .cal-day.empty{cursor:default;background:transparent}
+    .cal-day.disabled{color:#c0d0dc;cursor:not-allowed;background:#f7fbfd}
+    .cal-day.available{background:var(--green-soft);border-color:var(--green-border);color:#0f6a44}
+    .cal-day.available .count{font-size:10px;font-weight:800;margin-top:1px;opacity:.8;letter-spacing:.02em}
+    .cal-day.today{border-color:var(--blue);border-style:dashed}
+    .cal-day:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+    .legend{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;margin-top:20px;font-size:13px;color:#637888}
+    .legend span{display:inline-flex;align-items:center;gap:7px}
+    .legend i{display:inline-block;width:14px;height:14px;border-radius:5px;font-style:normal}
+
+    .toast{
+      position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+      background:var(--dark);color:#fff;padding:12px 20px;border-radius:12px;
+      font-weight:700;opacity:0;transition:opacity .2s, transform .2s;pointer-events:none;z-index:100;
+      max-width:90%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2);
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    footer{background:var(--dark);color:#fff;padding:40px 0;text-align:center}
+    footer p{margin:0;opacity:.85}
+    .copyright{margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,.18);font-size:14px;opacity:.75}
+
+    @media(max-width:850px){ nav{display:none} }
+    @media(max-width:560px){
+      .nav{gap:10px}
+      .cal-day{font-size:14px;border-radius:8px}
+      .calendar{padding:16px}
+      .hero{padding:48px 0 28px}
+      .cal-title{font-size:17px}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a class="logo" href="index.html">Hurghada <span>Property</span></a>
+    <nav>
+      <a href="index.html#buy" data-i18n="navBuy">Покупка</a>
+      <a href="index.html#rent" data-i18n="navRent">Аренда</a>
+      <a href="index.html#info" data-i18n="navInfo">Полезная информация</a>
+      <a href="catalog.html" data-i18n="navCatalog">Каталог недвижимости</a>
+    </nav>
+    <div class="lang" aria-label="Language selector">
+      <button data-lang="ru" class="active">RU</button>
+      <button data-lang="en">EN</button>
+      <button data-lang="sr">SR</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow" data-i18n="eyebrow">Hurghada Property</div>
+      <h1 data-i18n="catalogTitle">Каталог недвижимости</h1>
+      <p data-i18n="catalogSubtitle">Выберите дату, чтобы открыть каталог объявлений, опубликованных в этот день. Самый ранний каталог — 03.12.2026.</p>
+    </div>
+  </section>
+
+  <div class="container calendar-wrap">
+    <div class="calendar" role="application" aria-label="Календарь каталогов">
+      <div class="cal-header">
+        <button id="prevBtn" aria-label="Предыдущий месяц">‹</button>
+        <div class="cal-title" id="calTitle">Декабрь 2026</div>
+        <button id="nextBtn" aria-label="Следующий месяц">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="legend">
+        <span><i style="background:var(--green-soft);border:1px solid var(--green-border)"></i> <span data-i18n="legendAvailable">Есть объявления</span></span>
+        <span><i style="background:#f7fbfd;border:1px solid #dce9f3"></i> <span data-i18n="legendNotYet">Пока нет</span></span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  <div class="container">
+    <p>Hurghada Property</p>
+    <div class="copyright">© 2026 Hurghada Property</div>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   Конфиг каталогов.
+   Файлы дат лежат в папке "ApartInfo/" рядом с этим файлом.
+   Формат имени: ApartInfo/ApartInfo_DD.MM.YY.html
+   Чтобы добавить новый каталог — допишите строку:
+     "2026-12-10": { count: 12, file: "ApartInfo/ApartInfo_10.12.26.html" }
+   ============================================================ */
+const availableDates = {
+  "2026-12-03": { count: 59, file: "ApartInfo/ApartInfo_03.12.26.html" }
+};
+
+/* Самая ранняя дата, с которой можно выбирать каталог */
+const MIN_DATE = new Date(2026, 11, 3); // 3 декабря 2026
+
+/* ============================================================
+   Переводы интерфейса
+   ============================================================ */
+const translations = {
+  ru: {
+    navBuy:"Покупка", navRent:"Аренда", navInfo:"Полезная информация", navCatalog:"Каталог недвижимости",
+    eyebrow:"Hurghada Property",
+    catalogTitle:"Каталог недвижимости",
+    catalogSubtitle:"Выберите дату, чтобы открыть каталог объявлений, опубликованных в этот день. Самый ранний каталог — 03.12.2026.",
+    legendAvailable:"Есть объявления", legendNotYet:"Пока нет",
+    months:["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"],
+    weekdays:["Пн","Вт","Ср","Чт","Пт","Сб","Вс"],
+    noCatalog:"На эту дату каталог пока не опубликован",
+    loading:"Проверяем наличие каталога…"
+  },
+  en: {
+    navBuy:"Buy", navRent:"Rent", navInfo:"Useful Information", navCatalog:"Property catalog",
+    eyebrow:"Hurghada Property",
+    catalogTitle:"Property catalog",
+    catalogSubtitle:"Choose a date to open the listings catalog published that day. The earliest catalog is 03.12.2026.",
+    legendAvailable:"Has listings", legendNotYet:"Not yet",
+    months:["January","February","March","April","May","June","July","August","September","October","November","December"],
+    weekdays:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+    noCatalog:"No catalog has been published for this date yet",
+    loading:"Checking catalog availability…"
+  },
+  sr: {
+    navBuy:"Kupovina", navRent:"Izdavanje", navInfo:"Korisne informacije", navCatalog:"Katalog nekretnina",
+    eyebrow:"Hurghada Property",
+    catalogTitle:"Katalog nekretnina",
+    catalogSubtitle:"Izaberite datum da otvorite katalog oglasa objavljenih tog dana. Najraniji katalog je 03.12.2026.",
+    legendAvailable:"Ima oglasa", legendNotYet:"Još nema",
+    months:["Januar","Februar","Mart","April","Maj","Jun","Jul","Avgust","Septembar","Oktobar","Novembar","Decembar"],
+    weekdays:["Pon","Uto","Sre","Čet","Pet","Sub","Ned"],
+    noCatalog:"Za ovaj datum katalog još nije objavljen",
+    loading:"Proveravamo dostupnost kataloga…"
+  }
+};
+
+/* ============================================================
+   Состояние.
+   Приоритет языка: apartInfoLang (его использует ApartInfo_*.html)
+                    → hurghadaLang → "ru"
+   ============================================================ */
+let lang = localStorage.getItem("apartInfoLang")
+        || localStorage.getItem("hurghadaLang")
+        || "ru";
+
+let viewYear = MIN_DATE.getFullYear();
+let viewMonth = MIN_DATE.getMonth(); // 0..11
+
+/* ============================================================
+   Утилиты
+   ============================================================ */
+const $ = sel => document.querySelector(sel);
+const t = key => (translations[lang] || translations.ru)[key];
+const pad2 = n => String(n).padStart(2, "0");
+const isoDate = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;          // 2026-12-03
+const displayDate = (y, m, d) => `${pad2(d)}.${pad2(m + 1)}.${String(y).slice(-2)}`; // 03.12.26
+const fileForDate = (y, m, d) => `ApartInfo/ApartInfo_${displayDate(y, m, d)}.html`;
+
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ============================================================
+   Рендер календаря
+   ============================================================ */
+function renderCalendar() {
+  const monthNames = t("months");
+  const weekdays = t("weekdays");
+
+  $("#calTitle").textContent = `${monthNames[viewMonth]} ${viewYear}`;
+
+  const atMinMonth = (viewYear === MIN_DATE.getFullYear() && viewMonth === MIN_DATE.getMonth());
+  $("#prevBtn").disabled = atMinMonth;
+
+  const grid = $("#calGrid");
+  grid.innerHTML = "";
+
+  weekdays.forEach(wd => {
+    const el = document.createElement("div");
+    el.className = "cal-wd";
+    el.textContent = wd;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(viewYear, viewMonth, 1);
+  const startIdx = (firstDay.getDay() + 6) % 7; // Пн = 0
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+  for (let i = 0; i < startIdx; i++) {
+    const el = document.createElement("div");
+    el.className = "cal-day empty";
+    grid.appendChild(el);
+  }
+
+  const today = new Date();
+  const todayIso = isoDate(today.getFullYear(), today.getMonth(), today.getDate());
+  const minCompare = new Date(MIN_DATE.getFullYear(), MIN_DATE.getMonth(), MIN_DATE.getDate());
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const thisDate = new Date(viewYear, viewMonth, d);
+    const iso = isoDate(viewYear, viewMonth, d);
+    const isDisabled = thisDate < minCompare;
+    const info = availableDates[iso];
+
+    const el = document.createElement("div");
+    el.className = "cal-day";
+    if (isDisabled) el.classList.add("disabled");
+    if (info) el.classList.add("available");
+    if (iso === todayIso) el.classList.add("today");
+
+    el.innerHTML = `<span>${d}</span>` + (info ? `<span class="count">${info.count}</span>` : "");
+
+    if (!isDisabled) {
+      el.setAttribute("role", "button");
+      el.setAttribute("tabindex", "0");
+      el.addEventListener("click", () => onDayClick(viewYear, viewMonth, d, info));
+      el.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onDayClick(viewYear, viewMonth, d, info);
+        }
+      });
+    }
+
+    grid.appendChild(el);
+  }
+}
+
+/* ============================================================
+   Клик по дате.
+   - Если дата есть в availableDates — сразу переходим на её файл
+     в папке ApartInfo/ с параметром ?lang=xx.
+   - Если её нет в конфиге — HEAD-проверка: вдруг файл существует,
+     но забыли добавить в availableDates. Тогда переходим. Иначе — toast.
+   - Перед переходом синхронизируем localStorage.apartInfoLang,
+     чтобы ApartInfo_*.html открылся на выбранном языке.
+   ============================================================ */
+async function onDayClick(y, m, d, knownInfo) {
+  // Синхронизация языка: оба ключа, чтобы точно подхватилось
+  localStorage.setItem("apartInfoLang", lang);
+  localStorage.setItem("hurghadaLang", lang);
+
+  const suffix = "?lang=" + encodeURIComponent(lang);
+
+  if (knownInfo && knownInfo.file) {
+    window.location.href = knownInfo.file + suffix;
+    return;
+  }
+
+  const targetFile = fileForDate(y, m, d);
+  toast(t("loading"));
+
+  try {
+    const res = await fetch(targetFile, { method: "HEAD", cache: "no-store" });
+    if (res.ok) {
+      window.location.href = targetFile + suffix;
+    } else {
+      toast(t("noCatalog"));
+    }
+  } catch (e) {
+    toast(t("noCatalog"));
+  }
+}
+
+/* ============================================================
+   Смена языка
+   ============================================================ */
+function setLang(newLang) {
+  lang = translations[newLang] ? newLang : "ru";
+  localStorage.setItem("hurghadaLang", lang);
+  localStorage.setItem("apartInfoLang", lang);
+  document.documentElement.lang = lang;
+
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const val = t(el.dataset.i18n);
+    if (val !== undefined) el.textContent = val;
+  });
+
+  document.querySelectorAll(".lang button").forEach(b => {
+    b.classList.toggle("active", b.dataset.lang === lang);
+  });
+
+  // Обновляем URL без перезагрузки — чтобы при F5 язык сохранялся
+  const url = new URL(window.location.href);
+  url.searchParams.set("lang", lang);
+  window.history.replaceState({}, "", url);
+
+  renderCalendar();
+}
+
+/* ============================================================
+   Инициализация.
+   Приоритет языка при загрузке страницы:
+     1) ?lang=xx в URL
+     2) localStorage.apartInfoLang (если пришли из ApartInfo_*.html)
+     3) localStorage.hurghadaLang (если пришли с index.html)
+     4) "ru" по умолчанию
+   ============================================================ */
+document.addEventListener("DOMContentLoaded", () => {
+  const urlLang = new URLSearchParams(window.location.search).get("lang");
+  if (urlLang && translations[urlLang]) {
+    lang = urlLang;
+  } else if (localStorage.getItem("apartInfoLang") && translations[localStorage.getItem("apartInfoLang")]) {
+    lang = localStorage.getItem("apartInfoLang");
+  } else if (localStorage.getItem("hurghadaLang") && translations[localStorage.getItem("hurghadaLang")]) {
+    lang = localStorage.getItem("hurghadaLang");
+  } else {
+    lang = "ru";
+  }
+
+  document.querySelectorAll(".lang button").forEach(b => {
+    b.addEventListener("click", () => setLang(b.dataset.lang));
+  });
+
+  $("#prevBtn").addEventListener("click", () => {
+    if (viewMonth === 0) { viewMonth = 11; viewYear--; } else { viewMonth--; }
+    renderCalendar();
+  });
+
+  $("#nextBtn").addEventListener("click", () => {
+    if (viewMonth === 11) { viewMonth = 0; viewYear++; } else { viewMonth++; }
+    renderCalendar();
+  });
+
+  setLang(lang);
+});
+</script>
+</body>
+</html>

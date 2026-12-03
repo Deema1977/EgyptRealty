@@ -122,11 +122,12 @@
 <body>
 <header>
   <div class="container nav">
-    <a class="logo" href="#">Hurghada <span>Property</span></a>
+    <a class="logo" href="index.html">Hurghada <span>Property</span></a>
     <nav>
-      <a href="#buy" data-i18n="navBuy">Покупка</a>
-      <a href="#rent" data-i18n="navRent">Аренда</a>
-      <a href="#info" data-i18n="navInfo">Полезная информация</a>
+      <a href="index.html#buy" data-i18n="navBuy">Покупка</a>
+      <a href="index.html#rent" data-i18n="navRent">Аренда</a>
+      <a href="index.html#info" data-i18n="navInfo">Полезная информация</a>
+      <a href="catalog.html" data-i18n="navCatalog" id="catalogLink">Каталог недвижимости</a>
     </nav>
     <div class="lang" aria-label="Language selector">
       <button data-lang="ru" class="active">RU</button>
@@ -270,7 +271,7 @@
 <script>
 const translations = {
   ru:{
-    navBuy:"Покупка",navRent:"Аренда",navInfo:"Полезная информация",
+    navBuy:"Покупка",navRent:"Аренда",navInfo:"Полезная информация",navCatalog:"Каталог недвижимости",
     eyebrow:"Недвижимость в Египте",heroTitle:"Хургада — недвижимость у Красного моря",
     heroText:"Покупка и аренда недвижимости, полезные материалы и информация для тех, кто хочет жить, отдыхать или инвестировать в Хургаде.",
     heroBuy:"Смотреть покупку",heroRent:"Смотреть аренду",
@@ -293,7 +294,7 @@ const translations = {
     a7t:"Почему зимовка и отпуск в Хургаде сейчас выгоднее Таиланда, Бали и Мексики: гид по переезду и аренде жилья",a7p:"В последние пару лет путешествия на популярные дальние курорты превратились в серьезное испытание для бюджета. Перелеты в Юго-Восточную Азию и Латинскую Америку ощутимо подорожали, а Египет стал самым рациональным и доступным направлением у теплого моря — особенно если снять собственную квартиру вместо отеля."
   },
   en:{
-    navBuy:"Buy",navRent:"Rent",navInfo:"Useful Information",
+    navBuy:"Buy",navRent:"Rent",navInfo:"Useful Information",navCatalog:"Property catalog",
     eyebrow:"Property in Egypt",heroTitle:"Hurghada — Property by the Red Sea",
     heroText:"Property for sale and rent, useful guides and information for those who want to live, holiday or invest in Hurghada.",
     heroBuy:"View properties for sale",heroRent:"View rentals",
@@ -316,7 +317,7 @@ const translations = {
     a7t:"Why Wintering and Vacationing in Hurghada Is Now Better Value Than Thailand, Bali, and Mexico: Relocation and Rental Guide",a7p:"Over the past couple of years, traveling to popular long-haul resorts has turned into a serious test for any budget. Flights to Southeast Asia and Latin America have become noticeably more expensive, making Egypt the most practical warm-sea destination—especially when renting an apartment instead of staying in a hotel."
   },
   sr:{
-    navBuy:"Kupovina",navRent:"Izdavanje",navInfo:"Korisne informacije",
+    navBuy:"Kupovina",navRent:"Izdavanje",navInfo:"Korisne informacije",navCatalog:"Katalog nekretnina",
     eyebrow:"Nekretnine u Egiptu",heroTitle:"Hurgada — nekretnine uz Crveno more",
     heroText:"Kupovina i izdavanje nekretnina, korisni tekstovi i informacije za one koji žele da žive, odmaraju ili ulažu u Hurgadi.",
     heroBuy:"Pogledajte nekretnine",heroRent:"Pogledajte ponudu za izdavanje",
@@ -356,24 +357,26 @@ function updateArticleLinks(lang) {
 function setLang(lang){
   const dict = translations[lang] || translations.ru;
   const fallback = translations.ru;
-
   document.documentElement.lang = lang;
-
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const key = el.dataset.i18n;
     const value = dict[key] !== undefined ? dict[key] : fallback[key];
     if(value !== undefined) el.textContent = value;
   });
-
   document.querySelectorAll(".lang button").forEach(b => {
     b.classList.toggle("active", b.dataset.lang === lang);
   });
-
   updateArticleLinks(lang);
+
+  // Синхронизируем оба ключа, чтобы язык подхватывался и в catalog.html, и в ApartInfo_*.html
   localStorage.setItem("hurghadaLang", lang);
+  localStorage.setItem("apartInfoLang", lang);
+
+  // Ссылка на каталог всегда несёт выбранный язык в URL
+  const catalogLink = document.getElementById("catalogLink");
+  if (catalogLink) catalogLink.href = `catalog.html?lang=${encodeURIComponent(lang)}`;
 }
 
-// Ожидаем полную загрузку DOM перед поиском кнопок и навешиванием событий
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".lang button").forEach(b => {
     b.addEventListener("click", () => setLang(b.dataset.lang));
@@ -384,8 +387,6 @@ document.addEventListener("DOMContentLoaded", () => {
     v = String(v).toLowerCase();
     return (v === "ru" || v === "en" || v === "sr") ? v : null;
   }
-
-  // /articles/Eng/... => "en";  /articles/Sr/... => "sr";  /articles/Ru/... => "ru"
   function detectLangFromPath(url) {
     if (!url) return null;
     const m = url.match(/\/(Ru|Eng|Sr)\//i);
@@ -398,13 +399,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const urlLang = new URLSearchParams(window.location.search).get("lang");
-
   const initialLang =
-    normalizeLang(urlLang) ||                                 // 1) ?lang=...
-    detectLangFromPath(document.referrer) ||                  // 2) пришли со статьи
-    normalizeLang(localStorage.getItem("hurghadaLang")) ||    // 3) прошлый выбор
-    "ru";                                                     // 4) дефолт
-
+    normalizeLang(urlLang) ||
+    normalizeLang(localStorage.getItem("apartInfoLang")) ||
+    normalizeLang(localStorage.getItem("hurghadaLang")) ||
+    detectLangFromPath(document.referrer) ||
+    "ru";
   setLang(initialLang);
 });
 </script>
